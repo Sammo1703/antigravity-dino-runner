@@ -1,0 +1,23 @@
+{
+  "command": "node",
+  "args": [
+    "main.mjs"
+  ],
+  "description": "Offline white Chrome Dino runner mini-game mounted above the Antigravity chat input box.",
+  "display_name": "Dino Runner",
+  "has_web_ui": true,
+  "restart_policy": "always",
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "Dino Runner",
+    "views": [
+      {
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "path": "/",
+        "title": "Dino Runner"
+      }
+    ]
+  }
+}
