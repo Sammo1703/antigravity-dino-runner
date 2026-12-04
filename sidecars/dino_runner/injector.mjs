@@ -144,6 +144,7 @@ function buildPageBundle(owner) {
   let soundBtn = null;
   let renderedMode = '';
   let gameFocused = false;
+  let winterActive = false;
   let disposed = false;
   let patchRev = 0;
   let pendingPatch = null;
@@ -231,6 +232,20 @@ function buildPageBundle(owner) {
     currentBox = null;
   }
 
+  function detectWinterSnow(box, boxRect) {
+    if (!box || !boxRect) return { active: false, liftPx: 0 };
+    const ridge = box.querySelector('[data-testid="holiday-snow-ridge-hit"]');
+    if (ridge) {
+      const visible = typeof ridge.checkVisibility !== 'function' || ridge.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      const rr = ridge.getBoundingClientRect();
+      if (visible && rr.width > 40 && rr.height > 0) {
+        const lift = Math.max(0, Math.min(28, Math.round(boxRect.top - rr.top) - 1));
+        return { active: true, liftPx: lift };
+      }
+    }
+    return { active: false, liftPx: 0 };
+  }
+
   function place() {
     if (disposed || !host || !host.isConnected || !currentBox || !currentBox.isConnected || !container) return;
     if (restoreBoxMarginTop !== null) restoreBoxSpacing();
@@ -238,24 +253,29 @@ function buildPageBundle(owner) {
     const h = Math.round(78 * sizeRatio);
     const area = container.getBoundingClientRect();
     const boxRect = currentBox.getBoundingClientRect();
+    const winter = detectWinterSnow(currentBox, boxRect);
+    if (winter.active !== winterActive) {
+      winterActive = winter.active;
+      game?.setWinterMode(winterActive);
+    }
 
     if (config.collapsed) {
       host.style.width = 'auto';
       host.style.height = '22px';
       host.style.left = Math.round(boxRect.left - area.left + 14 + container.scrollLeft) + 'px';
-      host.style.top = Math.round(boxRect.top - area.top - 22 + container.scrollTop) + 'px';
+      host.style.top = Math.round(boxRect.top - area.top - 22 - winter.liftPx + container.scrollTop) + 'px';
       return;
     }
 
     const hitIdle = host.shadowRoot?.querySelector('.hit-idle');
     if (hitIdle) hitIdle.style.height = Math.round(36 * sizeRatio) + 'px';
 
-    // Flush right on top of the input box's upper border (inset 14px to clear rounded corners)
+    // Flush right on top of the input box's upper border (or lifted onto the winter snow ridge)
     const insetX = Math.min(16, Math.max(0, Math.floor((boxRect.width - 180) / 2)));
     host.style.left = Math.round(boxRect.left - area.left + insetX + container.scrollLeft) + 'px';
     host.style.width = Math.max(180, Math.round(boxRect.width - insetX * 2)) + 'px';
     host.style.height = h + 'px';
-    host.style.top = Math.round(boxRect.top - area.top - h + 1 + container.scrollTop) + 'px';
+    host.style.top = Math.round(boxRect.top - area.top - h + 1 - winter.liftPx + container.scrollTop) + 'px';
     game?.resize();
   }
 
@@ -344,6 +364,7 @@ function buildPageBundle(owner) {
     game = createDinoGame(canvas, {
       useEdgeAsGround: true,
       color: config.color,
+      winterMode: winterActive,
       muted: config.muted,
       highScore: config.highScore,
       scoreRightInset: 6,

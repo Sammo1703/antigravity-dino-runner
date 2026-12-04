@@ -238,6 +238,73 @@ export function createDinoGame(canvas, options = {}) {
     '....######....',
   ];
 
+  // Winter theme overlays: Style F winter hat + 1B coiled idle scarf + Style B unfurled running/ducking scarf
+  const WINTER_PAL = { R: '#ef4444', M: '#dc2626', D: '#b91c1c', H: '#fca5a5', W: '#fff1f2' };
+  const HAT_STAND = [
+    { x: 10, y: -1, w: 8, h: 1, c: 'W' },
+    { x: 10, y: -2, w: 7, h: 1, c: 'R' },
+    { x: 9, y: -3, w: 6, h: 1, c: 'R' },
+    { x: 8, y: -3, w: 2, h: 1, c: 'M' },
+    { x: 6, y: -2, w: 2, h: 2, c: 'W' },
+  ];
+  const HAT_DUCK = [
+    { x: 16, y: -1, w: 8, h: 1, c: 'W' },
+    { x: 17, y: -2, w: 6, h: 1, c: 'R' },
+    { x: 16, y: -3, w: 5, h: 1, c: 'R' },
+    { x: 15, y: -3, w: 2, h: 1, c: 'M' },
+    { x: 13, y: -2, w: 2, h: 2, c: 'W' },
+  ];
+  // 1B: cozy chunky cowl with short breeze-flicked tail staying inside the dino's tail
+  const SCARF_IDLE = [
+    ...HAT_STAND,
+    { x: 6, y: 8, w: 8, h: 1, c: 'R' },
+    { x: 8, y: 8, w: 3, h: 1, c: 'H' },
+    { x: 5, y: 9, w: 9, h: 1, c: 'M' },
+    { x: 6, y: 9, w: 4, h: 1, c: 'R' },
+    { x: 7, y: 10, w: 6, h: 1, c: 'D' },
+    { x: 10, y: 10, w: 3, h: 1, c: 'R' },
+    { x: 11, y: 11, w: 2, h: 1, c: 'M' },
+    { x: 2, y: 9, w: 3, h: 1, c: 'R' },
+    { x: 3, y: 9, w: 1, h: 1, c: 'H' },
+    { x: 1, y: 10, w: 3, h: 1, c: 'M' },
+  ];
+  // Style B unfurled scarf when running
+  const SCARF_RUN_NECK = [
+    ...HAT_STAND,
+    { x: 7, y: 9, w: 6, h: 1, c: 'R' },
+    { x: 8, y: 10, w: 5, h: 1, c: 'M' },
+    { x: 11, y: 11, w: 2, h: 2, c: 'R' },
+    { x: 11, y: 13, w: 2, h: 1, c: 'M' },
+  ];
+  const SCARF_RUN_1 = [
+    ...SCARF_RUN_NECK,
+    { x: 2, y: 9, w: 5, h: 1, c: 'R' },
+    { x: -3, y: 8, w: 6, h: 1, c: 'M' },
+    { x: -8, y: 9, w: 6, h: 1, c: 'R' },
+  ];
+  const SCARF_RUN_2 = [
+    ...SCARF_RUN_NECK,
+    { x: 2, y: 8, w: 5, h: 1, c: 'M' },
+    { x: -3, y: 9, w: 6, h: 1, c: 'R' },
+    { x: -8, y: 8, w: 6, h: 1, c: 'M' },
+  ];
+  const SCARF_DUCK_1 = [
+    ...HAT_DUCK,
+    { x: 14, y: 3, w: 2, h: 4, c: 'R' },
+    { x: 15, y: 6, w: 2, h: 2, c: 'M' },
+    { x: 7, y: 2, w: 7, h: 1, c: 'R' },
+    { x: 2, y: 1, w: 6, h: 1, c: 'M' },
+    { x: -1, y: 2, w: 4, h: 1, c: 'R' },
+  ];
+  const SCARF_DUCK_2 = [
+    ...HAT_DUCK,
+    { x: 14, y: 3, w: 2, h: 4, c: 'R' },
+    { x: 15, y: 6, w: 2, h: 2, c: 'M' },
+    { x: 7, y: 3, w: 7, h: 1, c: 'M' },
+    { x: 2, y: 2, w: 6, h: 1, c: 'R' },
+    { x: -1, y: 1, w: 4, h: 1, c: 'M' },
+  ];
+
   // Offline Web Audio retro chiptune synthesizer
   let audioCtx = null;
   let muted = Boolean(options.muted);
@@ -276,6 +343,7 @@ export function createDinoGame(canvas, options = {}) {
   // Game state
   let colorMode = options.color === 'black' ? 'black' : 'white';
   let visualScale = Math.max(0.5, Math.min(2.0, Number(options.visualScale) || 1));
+  let winterMode = Boolean(options.winterMode);
   let status = 'idle'; // 'idle' | 'running' | 'gameover'
   let highScore = Math.max(0, Number(options.highScore) || 0);
   let score = 0;
@@ -706,6 +774,22 @@ export function createDinoGame(canvas, options = {}) {
     const spriteY = dinoY - dinoSprite.length;
     drawMatrix(dinoSprite, DINO_X, spriteY, fgHex, 1);
 
+    // Winter theme animated red scarf
+    if (winterMode) {
+      let scarfParts;
+      if (duckingOnGround) {
+        scarfParts = animFrame === 0 ? SCARF_DUCK_1 : SCARF_DUCK_2;
+      } else if (status === 'running') {
+        scarfParts = animFrame === 0 ? SCARF_RUN_1 : SCARF_RUN_2;
+      } else {
+        scarfParts = SCARF_IDLE;
+      }
+      for (const p of scarfParts) {
+        ctx.fillStyle = WINTER_PAL[p.c] || '#ef4444';
+        ctx.fillRect(Math.round(DINO_X + p.x), Math.round(spriteY + p.y), p.w, p.h);
+      }
+    }
+
     // Scoreboard (in edgeMode, show only while running or game over so idle stays ultra-clean)
     const scoreRight = logicalW - (options.scoreRightInset ?? 8);
     if (!edgeMode || status !== 'idle') {
@@ -766,6 +850,7 @@ export function createDinoGame(canvas, options = {}) {
     setMuted(next) { muted = Boolean(next); },
     isMuted() { return muted; },
     setColor(next) { colorMode = next === 'black' ? 'black' : 'white'; },
+    setWinterMode(next) { winterMode = Boolean(next); },
     setVisualScale(next) {
       visualScale = Math.max(0.5, Math.min(2.0, Number(next) || 1));
       resize();

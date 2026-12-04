@@ -24,6 +24,7 @@
 ### Features
 
 - **Input-Box Edge as the Ground**: Zero background card, zero border — the pixel dinosaur and obstacles stand and run directly along the top border of the chat input box.
+- **Winter Theme Auto-Adaptation**: Automatically detects Antigravity's winter snow ridge (`holiday-snow-ridge-hit`) and lifts the runner onto the snowdrift while dressing the dinosaur in a **winter red beanie (white pom-pom)** and an **animated red scarf** (cozily wrapped with a short tail when idle, unfurling in the wind while running & ducking). Returns to normal automatically when the winter theme is off.
 - **100% Offline & Zero Dependencies**: All pixel-art sprites (idle, running, ducking, crashed, cacti clusters, 2-frame pterodactyls, clouds), physics, and retro 8-bit Web Audio sound effects are self-contained locally with zero external network requests.
 - **Zero Typing Interference**: Keyboard input inside the chat composer is never hijacked. Clicking the dinosaur never flashes or steals the input box focus ring; when idle, the upper region stays click-through so chat text remains selectable.
 - **One-Handed Mouse or Keyboard Play**:
@@ -111,6 +112,7 @@ antigravity-dino-runner/
 ### 核心特性
 
 - **以对话框上沿为地面**：完全透明背景、无边框无卡片，纯白（或纯黑）像素小恐龙与仙人掌直接贴齐站在输入框上沿奔跑跳跃。
+- **冬日主题自动适配**：自动识别 Antigravity 冬日主题的积雪层，将跑道底边贴合到雪堆顶部，同时为小恐龙戴上**白绒球像素小红帽**和**动态红围巾**（待机时蓬松卷起配微翘小尾巴，奔跑与下蹲时自动展开迎风飘动）；关闭冬日主题后自动恢复原状。
 - **100% 离线零依赖**：全部像素精灵（待机、奔跑、下蹲、撞击、高矮仙人掌簇、双帧翼龙、云朵）、物理碰撞和 8-bit 复古合成音效均本地内置，零外部网络请求。
 - **不干扰正常聊天**：在输入框内打字时绝不拦截按键；点击跳跃不会导致输入框焦点边框闪烁；待机状态下上方透明区域自动穿透点击，不遮挡聊天内容选择。
 - **单手鼠标 / 键盘双操作**：
