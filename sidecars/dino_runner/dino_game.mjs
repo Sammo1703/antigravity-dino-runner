@@ -238,13 +238,16 @@ export function createDinoGame(canvas, options = {}) {
     '....######....',
   ];
 
-  // Winter theme overlays: Style F winter hat + 1B coiled idle scarf + Style B unfurled running/ducking scarf
+  // Winter theme overlays: Style F winter hat + 1B coiled idle scarf + Style B unfurled running/ducking scarf + J4-C spring jump trail
   const WINTER_PAL = { R: '#ef4444', M: '#dc2626', D: '#b91c1c', H: '#fca5a5', W: '#fff1f2' };
-  const HAT_STAND = [
+  const HAT_STAND_BASE = [
     { x: 10, y: -1, w: 8, h: 1, c: 'W' },
     { x: 10, y: -2, w: 7, h: 1, c: 'R' },
     { x: 9, y: -3, w: 6, h: 1, c: 'R' },
     { x: 8, y: -3, w: 2, h: 1, c: 'M' },
+  ];
+  const HAT_STAND = [
+    ...HAT_STAND_BASE,
     { x: 6, y: -2, w: 2, h: 2, c: 'W' },
   ];
   const HAT_DUCK = [
@@ -268,22 +271,19 @@ export function createDinoGame(canvas, options = {}) {
     { x: 3, y: 9, w: 1, h: 1, c: 'H' },
     { x: 1, y: 10, w: 3, h: 1, c: 'M' },
   ];
-  // Style B unfurled scarf when running
-  const SCARF_RUN_NECK = [
-    ...HAT_STAND,
+  // Style B unfurled scarf neck & front drape when running
+  const SCARF_RUN_COLLAR = [
     { x: 7, y: 9, w: 6, h: 1, c: 'R' },
     { x: 8, y: 10, w: 5, h: 1, c: 'M' },
     { x: 11, y: 11, w: 2, h: 2, c: 'R' },
     { x: 11, y: 13, w: 2, h: 1, c: 'M' },
   ];
-  const SCARF_RUN_1 = [
-    ...SCARF_RUN_NECK,
+  const SCARF_RUN_TAIL_1 = [
     { x: 2, y: 9, w: 5, h: 1, c: 'R' },
     { x: -3, y: 8, w: 6, h: 1, c: 'M' },
     { x: -8, y: 9, w: 6, h: 1, c: 'R' },
   ];
-  const SCARF_RUN_2 = [
-    ...SCARF_RUN_NECK,
+  const SCARF_RUN_TAIL_2 = [
     { x: 2, y: 8, w: 5, h: 1, c: 'M' },
     { x: -3, y: 9, w: 6, h: 1, c: 'R' },
     { x: -8, y: 8, w: 6, h: 1, c: 'M' },
@@ -355,6 +355,8 @@ export function createDinoGame(canvas, options = {}) {
   let isJumpHeld = false;
   let animTimer = 0;
   let animFrame = 0;
+  let scarfTilt = 0;
+  let scarfTiltVel = 0;
   let flashTimer = 0;
   let flashScore = 0;
   let lastMilestone = 0;
@@ -509,6 +511,8 @@ export function createDinoGame(canvas, options = {}) {
     isJumpHeld = false;
     animTimer = 0;
     animFrame = 0;
+    scarfTilt = 0;
+    scarfTiltVel = 0;
     flashTimer = 0;
     lastMilestone = 0;
     obstacles = [];
@@ -526,6 +530,8 @@ export function createDinoGame(canvas, options = {}) {
     isDucking = false;
     animTimer = 0;
     animFrame = 0;
+    scarfTilt = 0;
+    scarfTiltVel = 0;
     flashTimer = 0;
     lastMilestone = 0;
     obstacles = [];
@@ -625,9 +631,17 @@ export function createDinoGame(canvas, options = {}) {
       if (dinoY >= GROUND_Y) {
         dinoY = GROUND_Y;
         dinoVy = 0;
+        if (wasInAir) scarfTiltVel += 7.5;
         spawnDust(4, 0.8);
       }
     }
+
+    // J4-C second-order spring-damped scarf tilt physics (with landing bounce)
+    const inAirNow = dinoY < GROUND_Y - 0.5;
+    const targetTilt = inAirNow ? Math.max(-1.1, Math.min(1.1, -dinoVy / 145)) : 0;
+    const tiltAcc = (targetTilt - scarfTilt) * 135 - scarfTiltVel * 14;
+    scarfTiltVel += tiltAcc * dt;
+    scarfTilt += scarfTiltVel * dt;
 
     // Leg & wing animation
     animTimer += dt;
@@ -774,19 +788,37 @@ export function createDinoGame(canvas, options = {}) {
     const spriteY = dinoY - dinoSprite.length;
     drawMatrix(dinoSprite, DINO_X, spriteY, fgHex, 1);
 
-    // Winter theme animated red scarf
+    // Winter theme animated hat & red scarf (J4-C spring jump/fall + landing bounce)
     if (winterMode) {
-      let scarfParts;
+      const drawOverlay = parts => {
+        for (const p of parts) {
+          ctx.fillStyle = WINTER_PAL[p.c] || '#ef4444';
+          ctx.fillRect(Math.round(DINO_X + p.x), Math.round(spriteY + p.y), Math.ceil(p.w), Math.ceil(p.h));
+        }
+      };
       if (duckingOnGround) {
-        scarfParts = animFrame === 0 ? SCARF_DUCK_1 : SCARF_DUCK_2;
+        drawOverlay(animFrame === 0 ? SCARF_DUCK_1 : SCARF_DUCK_2);
       } else if (status === 'running') {
-        scarfParts = animFrame === 0 ? SCARF_RUN_1 : SCARF_RUN_2;
+        const pomDy = Math.round(Math.max(-1, Math.min(1, scarfTilt)));
+        drawOverlay(HAT_STAND_BASE);
+        ctx.fillStyle = WINTER_PAL.W;
+        ctx.fillRect(Math.round(DINO_X + 6), Math.round(spriteY - 2 + pomDy), 2, 2);
+        drawOverlay(SCARF_RUN_COLLAR);
+        if (dinoY < GROUND_Y - 0.5 || Math.abs(scarfTilt) > 0.14) {
+          const factors = [0.20, 0.44, 0.72, 1.0];
+          const cols = ['R', 'M', 'R', 'M'];
+          const step = 14 / factors.length;
+          for (let i = 0; i < factors.length; i++) {
+            const x1 = 6 - (i + 1) * step;
+            const y1 = 9 + Math.round(scarfTilt * factors[i] * 5.0);
+            ctx.fillStyle = WINTER_PAL[cols[i]];
+            ctx.fillRect(Math.round(DINO_X + x1), Math.round(spriteY + y1), Math.ceil(step + 1.2), 1);
+          }
+        } else {
+          drawOverlay(animFrame === 0 ? SCARF_RUN_TAIL_1 : SCARF_RUN_TAIL_2);
+        }
       } else {
-        scarfParts = SCARF_IDLE;
-      }
-      for (const p of scarfParts) {
-        ctx.fillStyle = WINTER_PAL[p.c] || '#ef4444';
-        ctx.fillRect(Math.round(DINO_X + p.x), Math.round(spriteY + p.y), p.w, p.h);
+        drawOverlay(SCARF_IDLE);
       }
     }
 

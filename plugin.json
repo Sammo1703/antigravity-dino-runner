@@ -1,7 +1,7 @@
 {
   "name": "dino-runner",
   "displayName": "Dino Runner",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "完全离线的像素小恐龙跑酷插件：以对话框上沿为地面透明运行，支持黑白配色与大小调节，等待回复时随时开玩。",
   "author": {
     "name": "Sammo1703",
